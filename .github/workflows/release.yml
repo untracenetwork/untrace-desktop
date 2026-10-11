@@ -1,0 +1,57 @@
+name: release
+# On a vX.Y.Z tag (pushed by Untrace's build system), fetch the finished,
+# signed builds from Untrace's release bucket, verify them, and attach them
+# to this repo's GitHub release. Nothing is built here.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch + verify
+        env:
+          BASE: https://pub-86015f93c6f84bc5a656dd97220e574c.r2.dev/desktop/${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist && cd dist
+          curl -fsSLO "$BASE/SHA256SUMS"
+          curl -fsSLO "$BASE/SHA256SUMS.sig"
+          node ../scripts/verify-release.mjs SHA256SUMS SHA256SUMS.sig
+          for f in $(awk '{print $2}' SHA256SUMS); do curl -fsSLO "$BASE/$f"; done
+          for c in stable beta alpha; do curl -fsSLO "$BASE/latest-$c.json" || true; done
+          for f in *.app.tar.gz; do [ -f "$f" ] && curl -fsSLO "$BASE/$f.sig"; done
+          sha256sum -c SHA256SUMS
+          ls -la
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          V="${GITHUB_REF_NAME#v}"
+          PRE=""; [[ "$V" == *-* ]] && PRE="--prerelease"
+          cat > notes.md <<EOF
+          Untrace desktop $V.
+
+          - macOS: \`untrace-drive-$V.dmg\` (or \`.pkg\`)
+          - Windows: \`untrace-drive-$V-x86_64.msi\` (or \`.exe\`)
+          - Linux: \`untrace-drive_${V}_amd64.deb\`
+
+          Check your download: see docs/VERIFY.md. SHA256SUMS is signed with key 86DD345E80D572CF.
+          EOF
+          gh release create "$GITHUB_REF_NAME" $(ls dist/* | grep -v -E 'latest-') $PRE --verify-tag \
+            --title "Untrace desktop $V" --notes-file notes.md
+          # Auto-update manifests live on rolling releases, one per channel.
+          for c in stable beta alpha; do
+            [ -f "dist/latest-$c.json" ] || continue
+            cp "dist/latest-$c.json" latest.json
+            gh release view "updates-$c" >/dev/null 2>&1 || \
+              gh release create "updates-$c" --prerelease --latest=false \
+                --title "updates: $c channel" --notes "Auto-update manifest for the $c channel. Do not delete."
+            gh release upload "updates-$c" latest.json --clobber
+          done

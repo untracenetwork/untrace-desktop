@@ -1,27 +1,39 @@
 # Untrace Desktop
 
-The Untrace app for macOS, Windows and Linux.
+Download page for the Untrace desktop app on macOS, Windows and Linux.
 
-This repo is a **thin client**. It holds no encryption, splitting or rebuild
-code. All of that lives in the Untrace core, which ships as a compiled, signed
-binary and is licensed separately.
+**Download:** [latest release](https://github.com/untracenetwork/untrace-desktop/releases/latest)
 
-## How the core gets in
+| System | File |
+|---|---|
+| macOS (Apple silicon + Intel) | `untrace-drive-<version>.dmg` |
+| Windows 10/11 | `untrace-drive-<version>-x86_64.msi` |
+| Linux (Debian, Ubuntu) | `untrace-drive_<version>_amd64.deb` |
 
-1. `core.lock` pins the core version and the SHA-256 of each binary.
-2. `node scripts/fetch-core.mjs <target>` downloads the binaries, checks each digest against
-   `core.lock`, and checks the minisign signature (key `86DD345E80D572CF`).
-   Anything that does not match is refused.
+The app encrypts your files on your computer before anything leaves it.
+Each file is stored across 6 independent regions; any 3 recover it.
 
-## Status
+## Check your download
 
-Placeholder. The desktop app code is published here once it talks to the core
-only through the signed binary. Until then, download the app from
-https://untrace.network.
+Every release has `SHA256SUMS` and `SHA256SUMS.sig`, signed with Untrace
+release key `86DD345E80D572CF` ([public key](docs/VERIFY.md)).
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Full steps: [docs/VERIFY.md](docs/VERIFY.md).
+
+## What is in this repo
+
+Only this page, docs and the signed builds attached to each release. The app
+is built from Untrace's private source; no source code is published here.
+
+## Help
+
+Bugs and ideas: open an issue. Security reports: contact@untrace.network.
 
 ## Licence
 
-Apache-2.0 for this repo. The Untrace core binary is licensed separately.
-
-This repo is published from Untrace's private source as one commit per release.
-Open an issue for bugs or ideas.
+The documentation in this repo is Apache-2.0. The app binaries are licensed by
+Untrace Network under their own terms (see the licence shipped with the app).
