@@ -23,6 +23,8 @@ jobs:
           curl -fsSLO "$BASE/SHA256SUMS"
           curl -fsSLO "$BASE/SHA256SUMS.sig"
           node ../scripts/verify-release.mjs SHA256SUMS SHA256SUMS.sig
+          # Root (r1) signature, when the release has one (see docs/VERIFY.md).
+          curl -fsSLO "$BASE/SHA256SUMS.r1" || rm -f SHA256SUMS.r1
           for f in $(awk '{print $2}' SHA256SUMS); do curl -fsSLO "$BASE/$f"; done
           for c in stable beta alpha; do curl -fsSLO "$BASE/latest-$c.json" || true; done
           for f in *.app.tar.gz; do [ -f "$f" ] && curl -fsSLO "$BASE/$f.sig"; done

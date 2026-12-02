@@ -31,6 +31,15 @@ node scripts/verify-release.mjs SHA256SUMS SHA256SUMS.sig
 
 It prints `ok` and the signed version, or exits with an error.
 
+## 3. Root signature (when the release has `SHA256SUMS.r1`)
+
+Newer releases can also carry `SHA256SUMS.r1`: a root signature over
+`SHA256SUMS` made of three signatures (Ed25519, ML-DSA-87 and
+SLH-DSA-SHA2-256s) that must all verify. The desktop app checks it before it
+installs an update, once its build lists a root key. Untrace publishes the
+public root key and the `untrace-root verify` tool with the release that
+turns it on.
+
 The macOS app is also signed and notarized by Apple when Apple signing is set
 up for the release; Windows installers are Authenticode-signed when that
 certificate is set up. Each release note says which signatures it carries.
